@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyChain Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>PyChain</h1>
+    <div class="tagline">a blockchain, mined and signed live in your browser</div>
+  </div>
+  <div class="links"><a href="https://github.com/rajkanoi1212/pychain" target="_blank" rel="noopener">Source →</a></div>
+</header>
+
+<main>
+  <div class="section-title">Wallets</div>
+  <div class="wallets" id="wallets"></div>
+  <div class="controls-row">
+    <button id="newWalletBtn">+ New wallet</button>
+  </div>
+
+  <div class="section-title">Send a signed transaction</div>
+  <div class="controls-row">
+    <select id="fromWallet"></select>
+    <span>→</span>
+    <select id="toWallet"></select>
+    <input type="number" id="amount" placeholder="Amount" min="0" step="0.01" style="width:110px">
+    <button id="sendBtn" class="secondary">Sign &amp; queue transaction</button>
+    <span class="pending-badge" id="pendingBadge">0 pending</span>
+  </div>
+  <div id="sendStatus" class="mining-log" style="display:none"></div>
+
+  <div class="section-title">Mine pending transactions</div>
+  <div class="controls-row">
+    <select id="minerWallet"></select>
+    <button id="mineBtn">⛏ Mine block</button>
+  </div>
+  <div class="mining-log" id="miningLog">Not mining.</div>
+
+  <div class="section-title">The Chain</div>
+  <div class="chain-scroll" id="chain"></div>
+  <div class="chain-status" id="chainStatus"></div>
+
+  <div class="section-title" id="detailTitle" style="display:none">Block detail</div>
+  <table class="tx-table" id="detailTable" style="display:none"></table>
+</main>
+
+<footer>
+  Block hash = SHA-256 · Proof-of-work difficulty = 3 leading zero hex chars · Wallet signatures = ECDSA (P-256, via native WebCrypto) · everything on this page runs client-side, no server involved
+</footer>
+
+<script src="pychain.js"></script>
+<script>
+const chain = new Blockchain();
+let wallets = [];
+
+const walletsEl = document.getElementById('wallets');
+const fromSel = document.getElementById('fromWallet');
+const toSel = document.getElementById('toWallet');
+const minerSel = document.getElementById('minerWallet');
+const chainEl = document.getElementById('chain');
+const chainStatusEl = document.getElementById('chainStatus');
+const miningLog = document.getElementById('miningLog');
+const pendingBadge = document.getElementById('pendingBadge');
+const sendStatus = document.getElementById('sendStatus');
+
+function short(hex, n = 8) { return hex ? hex.slice(0, n) + '…' + hex.slice(-4) : ''; }
+
+async function addWallet(label) {
+  const w = await new Wallet(label).generate();
+  wallets.push(w);
+  renderWallets();
+  renderSelects();
+}
+
+function renderWallets() {
+  walletsEl.innerHTML = wallets.map(w => `
+    <div class="wallet-card">
+      <div class="name">${w.label}</div>
+      <div class="addr">${short(w.address, 14)}</div>
+      <div class="balance">${chain.getBalance(w.address)} <small>coins</small></div>
+    </div>
+  `).join('') || '<div class="empty-hint">No wallets yet — create one to get started.</div>';
+}
+
+function renderSelects() {
+  const opts = wallets.map(w => `<option value="${w.address}">${w.label} (${short(w.address, 6)})</option>`).join('');
+  fromSel.innerHTML = opts; toSel.innerHTML = opts; minerSel.innerHTML = opts;
+}
+
+async function renderChain() {
+  const validity = await chain.validate();
+  chainEl.innerHTML = chain.chain.map((b, i) => {
+    const ok = validity[i];
+    const connector = i > 0 ? `
+      <div class="connector ${ok ? '' : 'broken'}">
+        <svg viewBox="0 0 34 20"><path d="M2 10 H32 M26 4 L32 10 L26 16"/></svg>
+      </div>` : '';
+    return connector + `
+      <div class="block-card ${ok ? '' : 'invalid'}" data-index="${i}">
+        <div><span class="idx">#${b.index}</span><span class="seal" title="${ok ? 'valid' : 'invalid — tampered or broken link'}"></span></div>
+        <div class="hashline">hash<br><b>${short(b.hash, 10)}</b></div>
+        <div class="hashline">prev<br><b>${short(b.previousHash, 10)}</b></div>
+        <div class="txcount">${b.transactions.length} tx · nonce ${b.nonce}</div>
+        <div class="actions">
+          <button class="secondary" onclick="showDetail(${i})">View</button>
+          ${i > 0 ? `<button class="danger-outline" onclick="tamperBlock(${i})">Tamper</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+  const allValid = validity.every(v => v);
+  chainStatusEl.textContent = allValid ? '✓ Chain is valid — every hash link and proof-of-work checks out.' : '✗ Chain is INVALID — tampering detected. Recomputed hashes no longer match stored data.';
+  chainStatusEl.className = 'chain-status ' + (allValid ? 'valid' : 'invalid');
+}
+
+window.showDetail = function (i) {
+  const b = chain.chain[i];
+  const title = document.getElementById('detailTitle');
+  const table = document.getElementById('detailTable');
+  title.style.display = 'block'; table.style.display = 'table';
+  title.textContent = `Block #${b.index} — full detail`;
+  table.innerHTML = `
+    <tr><th>Field</th><th>Value</th></tr>
+    <tr><td>Hash</td><td>${b.hash}</td></tr>
+    <tr><td>Previous hash</td><td>${b.previousHash}</td></tr>
+    <tr><td>Nonce</td><td>${b.nonce}</td></tr>
+    <tr><td>Timestamp</td><td>${new Date(b.timestamp).toLocaleString()}</td></tr>
+    ${b.transactions.map((tx, j) => `<tr><td>Tx ${j + 1}</td><td>${short(tx.sender, 8)} → ${short(tx.recipient, 8)} : ${tx.amount}</td></tr>`).join('')}
+  `;
+};
+
+window.tamperBlock = async function (i) {
+  const b = chain.chain[i];
+  if (b.transactions.length === 0) { alert('This block has no transactions to tamper with.'); return; }
+  b.transactions[0].amount = 999999;
+  await renderChain();
+};
+
+document.getElementById('newWalletBtn').addEventListener('click', () => {
+  const n = wallets.length + 1;
+  addWallet(`Wallet ${n}`);
+});
+
+document.getElementById('sendBtn').addEventListener('click', async () => {
+  const from = wallets.find(w => w.address === fromSel.value);
+  const toAddr = toSel.value;
+  const amount = parseFloat(document.getElementById('amount').value);
+  if (!from || !toAddr) return;
+  if (from.address === toAddr) { alert('Sender and recipient must differ.'); return; }
+  if (!amount || amount <= 0) { alert('Enter a positive amount.'); return; }
+
+  sendStatus.style.display = 'block';
+  sendStatus.textContent = 'Signing transaction with sender\'s private key…';
+  const tx = await from.signTransaction(toAddr, amount);
+  const valid = await verifyTransaction(tx);
+  sendStatus.innerHTML = `Signature ${valid ? '<span style="color:var(--valid)">verified ✓</span>' : '<span style="color:var(--danger)">INVALID ✗</span>'} — queued for the next block.`;
+  chain.addTransaction(tx);
+  pendingBadge.textContent = `${chain.pending.length} pending`;
+});
+
+document.getElementById('mineBtn').addEventListener('click', async () => {
+  const miner = wallets.find(w => w.address === minerSel.value);
+  if (!miner) return;
+  const btn = document.getElementById('mineBtn');
+  btn.disabled = true;
+  miningLog.innerHTML = 'Mining — searching for a valid nonce (proof-of-work)…';
+  const block = await chain.mine(miner.address, (nonce) => {
+    miningLog.innerHTML = `Mining — trying nonce <span class="attempt">${nonce.toLocaleString()}</span>…`;
+  });
+  miningLog.textContent = `Mined block #${block.index} — nonce ${block.nonce}, hash ${short(block.hash, 12)}`;
+  pendingBadge.textContent = '0 pending';
+  btn.disabled = false;
+  renderWallets();
+  await renderChain();
+});
+
+(async () => {
+  await chain.ready;
+  await addWallet('Alice');
+  await addWallet('Bob');
+  await renderChain();
+})();
+</script>
+</body>
+</html>

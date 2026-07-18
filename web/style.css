@@ -1,0 +1,117 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #0f221e;
+  --panel: #163029;
+  --panel-alt: #1c3b32;
+  --border: #2a4a3f;
+  --text: #edeae3;
+  --muted: #8fa79c;
+  --copper: #c97b4a;
+  --gold: #d9b872;
+  --danger: #e4573d;
+  --valid: #7fd9a0;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
+
+header {
+  padding: 32px 40px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+}
+header h1 { font-family: 'Roboto Slab', serif; font-weight: 700; font-size: 32px; margin: 0; color: var(--gold); letter-spacing: -0.5px; }
+header .tagline { color: var(--muted); font-size: 14px; margin-top: 4px; }
+header .links a {
+  color: var(--muted); text-decoration: none; font-size: 13px; font-family: 'IBM Plex Mono', monospace;
+  border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px;
+}
+header .links a:hover { color: var(--copper); border-color: var(--copper); }
+
+main { padding: 28px 40px 60px; max-width: 1280px; margin: 0 auto; }
+
+.section-title {
+  font-family: 'Roboto Slab', serif; font-size: 15px; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--gold); margin: 36px 0 14px;
+}
+.section-title:first-child { margin-top: 0; }
+
+/* Wallets */
+.wallets { display: flex; gap: 14px; flex-wrap: wrap; }
+.wallet-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; min-width: 200px; flex: 1;
+}
+.wallet-card .name { font-weight: 600; font-size: 14px; color: var(--gold); }
+.wallet-card .addr { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); margin: 6px 0; word-break: break-all; }
+.wallet-card .balance { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; }
+.wallet-card .balance small { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+button {
+  font-family: 'Inter', sans-serif; font-weight: 600; font-size: 13px;
+  border: none; border-radius: 7px; padding: 10px 16px; cursor: pointer;
+  background: var(--copper); color: #1a0f08; transition: box-shadow .15s, opacity .15s;
+}
+button:hover { box-shadow: 0 0 0 3px rgba(201,123,74,0.28); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
+button.danger-outline { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+
+.controls-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+
+select, input[type=number], input[type=text] {
+  background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 10px; font-family: 'Inter', sans-serif; font-size: 13px;
+}
+
+/* Chain visualization */
+.chain-scroll { display: flex; align-items: stretch; overflow-x: auto; padding: 10px 4px 20px; gap: 0; }
+.block-card {
+  background: var(--panel); border: 2px solid var(--border); border-radius: 12px;
+  min-width: 210px; max-width: 210px; padding: 14px 16px; flex-shrink: 0; position: relative;
+  transition: border-color .2s;
+}
+.block-card.invalid { border-color: var(--danger); }
+.block-card .idx { font-family: 'Roboto Slab', serif; font-weight: 700; font-size: 15px; color: var(--gold); }
+.block-card.invalid .idx { color: var(--danger); }
+.block-card .seal {
+  width: 22px; height: 22px; border-radius: 50%; background: var(--valid);
+  display: inline-block; margin-left: 6px; vertical-align: -5px;
+}
+.block-card.invalid .seal { background: var(--danger); }
+.block-card .hashline { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--muted); margin: 8px 0 2px; word-break: break-all; }
+.block-card .hashline b { color: var(--text); }
+.block-card .txcount { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.block-card .actions { margin-top: 10px; display: flex; gap: 6px; }
+.block-card .actions button { padding: 5px 8px; font-size: 11px; flex: 1; }
+.connector { width: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.connector svg { width: 34px; height: 20px; }
+.connector.broken svg path { stroke: var(--danger); }
+.connector svg path { stroke: var(--gold); stroke-width: 2.5; fill: none; }
+
+.chain-status { margin: 14px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+.chain-status.valid { color: var(--valid); }
+.chain-status.invalid { color: var(--danger); }
+
+/* Mining */
+.mining-log {
+  font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: var(--muted);
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; margin-top: 12px; min-height: 20px;
+}
+.mining-log .attempt { color: var(--copper); }
+
+/* Transactions */
+.tx-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; font-family: 'IBM Plex Mono', monospace; }
+.tx-table th, .tx-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.tx-table th { color: var(--muted); font-weight: 500; text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.5px; }
+
+.pending-badge {
+  display: inline-block; background: var(--panel-alt); border: 1px solid var(--border);
+  border-radius: 20px; padding: 3px 10px; font-size: 11px; color: var(--gold); margin-left: 8px;
+}
+
+footer { padding: 20px 40px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; font-family: 'IBM Plex Mono', monospace; text-align: center; }
+
+.empty-hint { color: var(--muted); font-size: 13px; font-style: italic; }

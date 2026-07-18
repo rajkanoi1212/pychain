@@ -69,6 +69,27 @@ pip install -r requirements.txt
 python examples/demo.py
 ```
 
+## Browser dashboard
+
+`web/index.html` is a live, interactive dashboard — create wallets, sign
+and queue transactions, mine blocks (watch the actual proof-of-work nonce
+search happen live), inspect any block's full transaction detail, and hit
+"Tamper" on a block to watch the chain-validity check catch it in real
+time, with the broken hash-link visibly highlighted.
+
+It's a genuine port of the same logic as the Python backend — SHA-256
+block hashing and real ECDSA transaction signing via the browser's native
+WebCrypto API (P-256 curve; the Python version uses secp256k1 — both are
+real elliptic-curve signatures, just different named curves, since
+secp256k1 isn't exposed by WebCrypto). No external libraries, no build step.
+
+```bash
+cd web && python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+Or just double-click `web/index.html` — it works opened directly as a file too.
+
 ```python
 from pychain import Blockchain, Wallet
 
